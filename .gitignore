@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 __pycache__/
 reports/
+
+qa/.venv/
+.pytest_cache/
+*.tsbuildinfo
