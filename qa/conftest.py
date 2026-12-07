@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -16,24 +17,28 @@ def base_url():
 
 
 @pytest.fixture
-def browser(request):
+def browser(request, tmp_path):
     options = Options()
     if not request.config.getoption("--visible"):
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1440,1000")
+    options.add_experimental_option("prefs", {
+        "download.default_directory": str(tmp_path.resolve()),
+        "download.prompt_for_download": False,
+    })
     driver = webdriver.Chrome(options=options)
     yield driver
     driver.quit()
 
 
 @pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
+def pytest_runtest_makereport(item):
     outcome = yield
     report = outcome.get_result()
     driver = item.funcargs.get("browser")
     if driver and report.when == "call":
         directory = Path(__file__).parent / "reports" / "screenshots"
         directory.mkdir(parents=True, exist_ok=True)
-        filename = item.name.replace("[", "-").replace("]", "") + ".png"
-        driver.save_screenshot(str(directory / filename))
-        report.sections.append(("Captura", str(directory / filename)))
+        filename = re.sub(r"[^\w.-]+", "-", item.name).rstrip(".-") + ".png"
+        if driver.save_screenshot(str(directory / filename)):
+            report.sections.append(("Captura", str(directory / filename)))
