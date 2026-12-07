@@ -16,7 +16,7 @@ if __name__ == "__main__":
         sys.exit("Se necesita una cuenta de prueba confirmada.")
 
     sys.exit(subprocess.call(
-        [sys.executable, "-m", "pytest", "-v", "-s", "--visible",
+        [sys.executable, "-m", "pytest", "-v", "-s", "--tb=short", "--visible",
          "tests/test_full_business.py", "tests/test_auth.py",
          "-k", "not operational_navigation and not inventory_validates_negative_stock and not invalid_credentials",
          "--html=reports/reporte-completo.html", "--self-contained-html"],

@@ -16,16 +16,19 @@ from pages.business import BusinessPage, amount
 
 
 @pytest.fixture
-def demo_credentials(base_url):
+def login_to_demo(base_url):
     email, password = os.getenv("CF_QA_EMAIL"), os.getenv("CF_QA_PASSWORD")
     if not email or not password:
         pytest.skip("Configura CF_QA_EMAIL y CF_QA_PASSWORD para el recorrido comercial.")
     if urlsplit(base_url).hostname not in {"localhost", "127.0.0.1", "::1"}:
         pytest.fail("El recorrido comercial se ejecuta desde la instalación local.")
-    return email, password
+    def login(auth):
+        auth.login(email, password)
+
+    return login
 
 
-def test_full_business(demo_credentials, browser, base_url, tmp_path, extras):
+def test_full_business(login_to_demo, browser, base_url, tmp_path, extras):
     tag = uuid4().hex[:8].upper()
     sku = f"QA-{tag}"
     product = f"Cuaderno QA {tag}"
@@ -33,7 +36,7 @@ def test_full_business(demo_credentials, browser, base_url, tmp_path, extras):
     supplier = f"Proveedor QA {tag}"
     expense = f"Transporte QA {tag}"
     auth = AuthPage(browser, base_url)
-    auth.login(*demo_credentials)
+    login_to_demo(auth)
     page = BusinessPage(browser)
     page.open_demo()
     evidence = Path(__file__).parents[1] / "reports" / "recorrido" / tag
