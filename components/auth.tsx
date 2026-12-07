@@ -79,7 +79,7 @@ export function Auth({ recovering, recovered }: { recovering: boolean; recovered
   </main>;
 }
 
-export function Onboarding({ create, logout, error, busy }: { create: (name:string,currency:string)=>void; logout:()=>void; error:string; busy:boolean }) {
+export function Onboarding({ create, demo, logout, error, busy }: { create: (name:string,currency:string)=>void; demo:()=>void; logout:()=>void; error:string; busy:boolean }) {
   return <main className="onboarding">
     <Brand/>
     <form className="panel" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);create(String(d.get('name')),String(d.get('currency')));}}>
@@ -88,6 +88,7 @@ export function Onboarding({ create, logout, error, busy }: { create: (name:stri
       <label>Moneda<select name="currency">{currencies.map(currency=><option key={currency}>{currency}</option>)}</select></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy} data-testid="create-business">{busy?'Creando…':'Crear negocio'} <ArrowRight size={17}/></button>
+      <button type="button" disabled={busy} onClick={demo}>Abrir negocio de demostración</button>
       <button type="button" className="text-button" onClick={logout}>Cerrar sesión</button>
     </form>
   </main>;

@@ -12,4 +12,4 @@ Usa un negocio QA y contactos ficticios. Oculta claves, contraseñas y correos p
 8. Ejecuta Selenium en modo visible. Abre `qa/reports/report.html` y las capturas en `qa/reports/screenshots/`.
 9. Muestra GitHub, el esquema de Supabase y el dominio en Vercel.
 
-En Windows ejecuta `powershell -ExecutionPolicy Bypass -File scripts/test-visible.ps1` desde la raíz. En macOS o Linux ejecuta `bash scripts/test-visible.sh`. Define `CF_BASE_URL` para la URL de la instancia de pruebas y `CF_QA_EMAIL` y `CF_QA_PASSWORD` solo para la cuenta aislada.
+En Windows ejecuta `.\scripts\test-visible.ps1` desde la raíz. En macOS o Linux ejecuta `bash scripts/test-visible.sh`. Define `CF_BASE_URL` para la URL de la instancia de pruebas y `CF_QA_EMAIL` y `CF_QA_PASSWORD` solo para la cuenta aislada.

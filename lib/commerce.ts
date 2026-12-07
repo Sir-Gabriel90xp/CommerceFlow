@@ -14,7 +14,7 @@ export type Values = {
   target?: string; detail?: string; source?: string; delta?: number;
 };
 export type Entry = { id: string; kind: Kind; data: Values; created_at: string; actor: string | null };
-export type Business = { id: string; name: string; currency: string; settings: Partial<Values> };
+export type Business = { id: string; name: string; currency: string; is_demo: boolean; settings: Partial<Values> };
 export type Member = { business_id: string; user_id: string; role: 'admin' | 'employee'; email: string };
 
 export const payments = ['Efectivo', 'Tarjeta', 'Transferencia'];

@@ -15,6 +15,8 @@ CommerceFlow reúne inventario, ventas, clientes, proveedores, gastos y auditor�
 | Finanzas | Gastos, costos de ventas, ingresos, rentabilidad y exportación CSV |
 | Administración | Datos comerciales, invitaciones de empleados, revocación y auditoría |
 
+La opción **Abrir negocio de demostración** crea un espacio aislado con registros ficticios y lo reutiliza si ya existe.
+
 Las invitaciones preparan el acceso para el correo indicado y ofrecen un enlace para compartir. Las cuentas deben confirmar el correo antes de aceptar la invitación. Los comprobantes son comerciales internos.
 
 ## Instalación local
@@ -27,7 +29,7 @@ Requisitos: Node.js 22, npm, Python 3.12 y Chrome para las pruebas.
 4. Ejecuta `npm install` y `npm run dev`.
 5. Abre [localhost:3000](http://localhost:3000).
 
-En una base nueva, aplica primero `supabase/schema.sql` y después la migración de `supabase/migrations/`. Para el proyecto de curso existente, consulta el historial antes de repetir una migración. En el dashboard de Auth, agrega los orígenes de producción y desarrollo a las redirecciones permitidas si vas a probar confirmación de cuenta o recuperación.
+En una base nueva, aplica primero `supabase/schema.sql` y después las migraciones de `supabase/migrations/` en orden cronológico. Para el proyecto de curso existente, consulta el historial antes de repetir una migración. En el dashboard de Auth, agrega los orígenes de producción y desarrollo a las redirecciones permitidas si vas a probar confirmación de cuenta o recuperación.
 
 ## Compilación y QA
 

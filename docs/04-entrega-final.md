@@ -10,7 +10,7 @@
 
 ## Evidencia observada
 
-El dominio público abre la pantalla de inicio de sesión en Chrome. La interfaz permite pasar de inicio de sesión a registro y a recuperación. Supabase registró la migración `20261207005811_business_workspace`. La prueba SQL se ejecutó con roles autenticados y datos revertidos. Vercel registró el primer despliegue como READY y compiló Next.js 15.5.29.
+El dominio público abre la pantalla de inicio de sesión en Chrome. La interfaz permite pasar de inicio de sesión a registro y a recuperación. Supabase registró las migraciones `20261207005811_business_workspace` y `20261207011035_demo_business`. El negocio de demostración se verificó con una cuenta temporal dentro de una transacción revertida. La prueba SQL se ejecutó con roles autenticados y datos revertidos. Vercel registró el primer despliegue como READY y compiló Next.js 15.5.29.
 
 ## Alcance de la validación
 

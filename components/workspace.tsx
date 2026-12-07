@@ -50,6 +50,7 @@ export default function Workspace() {
   const [mobile,setMobile]=useState(false);
   const [pop,setPop]=useState('');
   const [query,setQuery]=useState('');
+  const [inventorySearch,setInventorySearch]=useState('');
   const [busy,setBusy]=useState(false);
   const [toast,setToast]=useState('');
   const [error,setError]=useState('');
@@ -130,7 +131,8 @@ export default function Workspace() {
 
   useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(''),4000);return ()=>clearTimeout(id);}},[toast]);
 
-  function go(value:Page) {
+  function go(value:Page, search = '') {
+    setInventorySearch(search);
     setPage(value);setMobile(false);setPop('');setQuery('');
     window.location.hash=value;
   }
@@ -141,6 +143,20 @@ export default function Workspace() {
     catch(error){setError((error as Error).message);}
     finally{setBusy(false);}
   }
+  async function demo() {
+    setBusy(true);setError('');
+    try {
+      const {data,error}=await supabase!.rpc('cf_create_demo');
+      if(error) throw error;
+      await loadBusinesses();
+      setBusinessId(String(data));
+      go('resumen');
+    } catch(error) {
+      const message=(error as Error).message;
+      if(business) setToast(message); else setError(message);
+    } finally{setBusy(false);}
+  }
+
   async function logout() {
     const result=await supabase!.auth.signOut();
     if(result.error){setToast(result.error.message);return;}
@@ -151,7 +167,7 @@ export default function Workspace() {
   if(session===undefined)return <div className="loading-screen"><Brand/><span className="loading-line" role="status" aria-label="Comprobando sesión"/></div>;
   if(!session||recovering)return <Auth recovering={recovering} recovered={()=>{window.history.replaceState(null,'',window.location.pathname);setRecovering(false);}}/>;
   if(!ready)return <div className="loading-screen"><Brand/>{error?<><p className="error" role="alert">{error}</p><button onClick={()=>setReload(reload+1)}>Reintentar</button><button onClick={()=>void logout()}>Cerrar sesión</button></>:<span className="loading-line" role="status" aria-label="Cargando negocio"/>}</div>;
-  if(!business)return <Onboarding create={create} logout={()=>void logout()} error={error} busy={busy}/>;
+  if(!business)return <Onboarding create={create} demo={()=>void demo()} logout={()=>void logout()} error={error} busy={busy}/>;
 
   const low=group('products').filter(row=>row.data.active&&(row.data.stock??0)<=(row.data.minimum??0));
   const lookup=group('products').filter(row=>query.trim().length>1&&[row.data.name,row.data.sku].some(value=>value?.toLowerCase().includes(query.toLowerCase()))).slice(0,6);
@@ -180,13 +196,13 @@ export default function Workspace() {
           <button className="icon-button notifications" aria-label="Notificaciones" onClick={()=>setPop(pop==='alerts'?'':'alerts')}><Bell size={19}/>{low.length>0&&<i/>}</button>
           <button className="profile" aria-label="Abrir menú de cuenta" onClick={()=>setPop(pop==='profile'?'':'profile')}><span className="avatar">{userName.slice(0,2).toUpperCase()}</span><span><strong>{userName}</strong><small>{admin?'Administrador':'Empleado'}</small></span><ChevronDown size={14}/></button>
         </div>
-        {pop==='search'&&query.trim().length>1&&<div className="top-pop panel"><h3>Productos</h3>{lookup.length?lookup.map(row=><button className="search-result" key={row.id} onClick={()=>go('inventario')}>{row.data.name}<small>{row.data.sku}</small></button>):<p>Sin coincidencias.</p>}</div>}
+        {pop==='search'&&query.trim().length>1&&<div className="top-pop panel"><h3>Productos</h3>{lookup.length?lookup.map(row=><button className="search-result" key={row.id} onClick={()=>go('inventario',row.data.sku??row.data.name)}>{row.data.name}<small>{row.data.sku}</small></button>):<p>Sin coincidencias.</p>}</div>}
         {pop==='alerts'&&<div className="top-pop panel"><h3>Alertas de inventario</h3>{low.length?<ul className="feed">{low.map(row=><li key={row.id}>{row.data.name}<span className="pill warning">{row.data.stock} uds.</span></li>)}</ul>:<p>No hay alertas.</p>}</div>}
-        {pop==='profile'&&<div className="top-pop panel"><strong>{userName}</strong><p>{session.user.email}</p><button onClick={()=>void logout()}><LogOut size={17}/> Cerrar sesión</button></div>}
+        {pop==='profile'&&<div className="top-pop panel"><strong>{userName}</strong><p>{session.user.email}</p><button disabled={busy} onClick={()=>void demo()}>{busy?'Preparando…':'Abrir negocio de demostración'}</button><button onClick={()=>void logout()}><LogOut size={17}/> Cerrar sesión</button></div>}
         {pop==='help'&&<div className="top-pop panel"><h3>Primeros pasos</h3><p>Agrega productos desde Inventario y registra tus ventas desde Punto de venta.</p><button onClick={()=>setPop('')}>Cerrar</button></div>}
       </header>
       <main className="workspace-main">
-        <div className="page-intro"><h1 data-testid="page-title">{active.name}</h1><p>{active.description}</p></div>
+        <div className="page-intro"><h1 data-testid="page-title">{active.name}</h1><p>{active.description}</p>{business.is_demo&&<span className="pill warning">Datos de demostración</span>}</div>
         {toast&&<div role="status" className="toast">{toast}</div>}
         {rowError?<div className="panel empty"><p className="error" role="alert">{rowError}</p><button onClick={()=>void loadRows()}>Reintentar</button></div>
         :records?.id!==businessId?<div className="skeleton panel" role="status" aria-label="Cargando registros"/>
@@ -195,7 +211,7 @@ export default function Workspace() {
           {active.id==='finanzas'&&<Analytics rows={rows} currency={business.currency} finance onInventory={()=>go('inventario')}/>}
           {(active.id==='inventario'||active.id==='clientes'||active.id==='proveedores'||active.id==='finanzas')&&(()=>{
             const kind={inventario:'products',clientes:'customers',proveedores:'suppliers',finanzas:'expenses'}[active.id] as 'products'|'customers'|'suppliers'|'expenses';
-            return <RecordModule kind={kind} rows={group(kind)} movements={group('stock')} sales={group('sales')} business={business.id} currency={business.currency} admin={admin} refresh={refresh} notify={setToast}/>;
+            return <RecordModule kind={kind} rows={group(kind)} movements={group('stock')} history={group(kind==='suppliers'?'purchases':'sales')} initialSearch={kind==='products'?inventorySearch:undefined} business={business.id} currency={business.currency} admin={admin} refresh={refresh} notify={setToast}/>;
           })()}
           {(active.id==='ventas'||active.id==='compras')&&<Trade purchase={active.id==='compras'} productRows={group('products')} contacts={group(active.id==='compras'?'suppliers':'customers')} transactions={group(active.id==='compras'?'purchases':'sales')} business={business} admin={admin} refresh={refresh} notify={setToast}/>}
           {active.id==='configuracion'&&admin&&<Settings business={business} members={users} rows={group('activity')} refresh={refresh} notify={setToast}/>}

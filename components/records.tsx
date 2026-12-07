@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Box, Grid2X2, List, Pencil, Plus, Search, X } from 'lucide-react';
 import { formatDate, formatMoney, operation, supabase, today, type Entry, type Values } from '../lib/commerce';
 
@@ -21,7 +21,31 @@ const fields: Record<RecordKind,Field[]> = {
 };
 
 export function Modal({ title, close, children }: {title:string;close:()=>void;children:ReactNode}) {
-  return <div className="modal-cover" onClick={close}><section className="modal panel" role="dialog" aria-modal="true" aria-label={title} onClick={event=>event.stopPropagation()}>
+  const panel = useRef<HTMLElement>(null);
+  const closeCurrent = useRef(close);
+  closeCurrent.current = close;
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const current = panel.current;
+    if (!current?.contains(document.activeElement)) current?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeCurrent.current();
+      if (event.key !== 'Tab' || !current) return;
+      const controls = Array.from(current.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]'));
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && (document.activeElement===first || document.activeElement===current) && last) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement===last && first) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown',handleKey);
+    return () => { document.removeEventListener('keydown',handleKey);previous?.focus(); };
+  },[]);
+  return <div className="modal-cover" onClick={close}><section ref={panel} tabIndex={-1} className="modal panel" role="dialog" aria-modal="true" aria-label={title} onClick={event=>event.stopPropagation()}>
     <div className="panel-head"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Cerrar" onClick={close}><X size={19}/></button></div>{children}
   </section></div>;
 }
@@ -47,11 +71,12 @@ export function ProductImage({ path, label }: {path?:string;label:string}) {
   return <span className="product-image">{image && image.path===path?<img src={image.url} alt={label}/>:<Box size={22} aria-hidden="true"/>}</span>;
 }
 
-export function RecordModule({ kind, rows, sales, movements, business, currency, admin, refresh, notify }: {
-  kind:RecordKind; rows:Entry[]; sales:Entry[]; movements:Entry[]; business:string; currency:string; admin:boolean;
-  refresh:()=>Promise<void>;notify:(message:string)=>void;
+export function RecordModule({ kind, rows, history, movements, business, currency, admin, refresh, notify, initialSearch }: {
+  kind:RecordKind; rows:Entry[]; history:Entry[]; movements:Entry[]; business:string; currency:string; admin:boolean;
+  refresh:()=>Promise<void>;notify:(message:string)=>void;initialSearch?:string;
 }) {
-  const [search,setSearch]=useState('');
+  const [search,setSearch]=useState(initialSearch??'');
+  useEffect(()=>{setSearch(initialSearch??'');},[initialSearch]);
   const [filter,setFilter]=useState('all');
   const [sort,setSort]=useState('recent');
   const [category,setCategory]=useState('');
@@ -141,7 +166,7 @@ export function RecordModule({ kind, rows, sales, movements, business, currency,
     {detail&&<Modal title={detail.data.name} close={()=>setDetail(undefined)}>
       <dl className="detail">{fields[kind].map(field=><div key={field.name}><dt>{field.label}</dt><dd>{String(detail.data[field.name]??'—')}</dd></div>)}</dl>
       {product && admin && <><h3>Movimientos de inventario</h3><ul className="feed">{movements.filter(row=>String((row.data as Values&{product?:string}).product)===detail.id).map(row=><li key={row.id}><div><strong>{row.data.source}</strong><small>{formatDate(row.created_at)}</small></div><span>{(row.data.delta??0)>0?'+':''}{row.data.delta}</span></li>)}</ul></>}
-      {kind==='customers' && <><h3>Historial de compras</h3><ul className="feed">{sales.filter(row=>row.data.party===detail.id).map(row=><li key={row.id}><div><strong>{formatDate(row.created_at)}</strong><small>{row.data.status}</small></div><span>{formatMoney(row.data.total??0,row.data.currency??currency)}</span></li>)}</ul></>}
+      {(kind==='customers'||kind==='suppliers') && <><h3>Historial de compras</h3><ul className="feed">{history.filter(row=>row.data.party===detail.id).map(row=><li key={row.id}><div><strong>{formatDate(row.created_at)}</strong><small>{row.data.status}</small></div><span>{formatMoney(row.data.total??0,row.data.currency??currency)}</span></li>)}</ul></>}
     </Modal>}
   </>;
 }
